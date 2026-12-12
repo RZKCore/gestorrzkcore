@@ -26,6 +26,7 @@
     <?php if (! $status['applied']): ?>
         <h2>3. Aplicar atualização</h2>
         <?php if ($backupReady): ?>
+            <?php if (is_array($backupMeta)): ?><div class="flash">Backup pronto: <?= (int) $backupMeta['tables'] ?> tabelas, <?= number_format((int) $backupMeta['rows'], 0, ',', '.') ?> registros, <?= number_format((int) $backupMeta['bytes'], 0, ',', '.') ?> bytes. SHA-256: <code><?= esc($backupMeta['sha256']) ?></code></div><?php endif ?>
             <form method="post" action="<?= site_url('sistema/banco') ?>">
                 <?= csrf_field() ?>
                 <label style="display:block;margin:15px 0"><input type="checkbox" required> Confirmei que baixei e guardei o backup fora desta hospedagem.</label>

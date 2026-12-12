@@ -41,6 +41,7 @@ class System extends Controller
             'status' => $status,
             'version' => DatabaseUpdater::VERSION,
             'backupReady' => (int) session()->get('database_backup_downloaded_at') >= time() - 1800,
+            'backupMeta' => session()->get('database_backup_meta'),
         ]);
     }
 }

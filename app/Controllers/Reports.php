@@ -49,6 +49,7 @@ class Reports extends Controller
             'methods' => $methods,
             'byPanel' => $byPanel,
             'topClients' => $topClients,
+            'backupMeta' => session()->get('database_backup_meta'),
         ]);
     }
 
@@ -131,43 +132,120 @@ class Reports extends Controller
     public function backup()
     {
         $db = db_connect();
-        $lines = [
-            '-- RZK Gestor database backup',
-            '-- Created: ' . date(DATE_ATOM),
-            'SET FOREIGN_KEY_CHECKS=0;',
-            '',
-        ];
-
-        foreach ($db->listTables() as $table) {
-            $tableSql = $db->escapeIdentifiers($table);
-            $createRow = $db->query('SHOW CREATE TABLE ' . $tableSql)->getRowArray();
-            if (! $createRow) continue;
-            $createSql = $createRow['Create Table'] ?? array_values($createRow)[1] ?? null;
-            if (! is_string($createSql) || $createSql === '') continue;
-
-            $lines[] = '-- Structure for ' . $table;
-            $lines[] = $createSql . ';';
-            $rows = $db->query('SELECT * FROM ' . $tableSql)->getResultArray();
-            if ($rows) {
-                $columns = [];
-                foreach (array_keys($rows[0]) as $column) $columns[] = $db->escapeIdentifiers($column);
-                $columnSql = implode(', ', $columns);
-                foreach ($rows as $row) {
-                    $values = [];
-                    foreach ($row as $value) $values[] = $value === null ? 'NULL' : $db->escape($value);
-                    $lines[] = 'INSERT INTO ' . $tableSql . ' (' . $columnSql . ') VALUES (' . implode(', ', $values) . ');';
-                }
-            }
-            $lines[] = '';
+        $cachePath = WRITEPATH . 'cache' . DIRECTORY_SEPARATOR;
+        $path = is_dir($cachePath) && is_writable($cachePath) ? tempnam($cachePath, 'rzk-backup-') : false;
+        if ($path === false) {
+            return redirect()->to('/sistema/banco')->with('error', 'Não foi possível criar o arquivo temporário do backup. Verifique a permissão da pasta writable/cache.');
+        }
+        @chmod($path, 0600);
+        $stream = fopen($path, 'wb');
+        if ($stream === false) {
+            @unlink($path);
+            return redirect()->to('/sistema/banco')->with('error', 'Não foi possível gravar o arquivo temporário do backup.');
         }
 
-        $lines[] = 'SET FOREIGN_KEY_CHECKS=1;';
-        $filename = 'rzk-backup-' . date('Y-m-d-His') . '.sql';
-        session()->set('database_backup_downloaded_at', time());
-        return $this->response
-            ->setHeader('Content-Type', 'application/sql; charset=UTF-8')
-            ->setHeader('Content-Disposition', 'attachment; filename=' . $filename)
-            ->setHeader('Cache-Control', 'private, no-store')
-            ->setBody(implode(PHP_EOL, $lines));
+        $transactionStarted = false;
+        $previousResultMode = $db->resultMode;
+        $tableCount = 0;
+        $rowCount = 0;
+        try {
+            $db->transBegin();
+            $transactionStarted = true;
+            $this->writeBackupLine($stream, '-- RZK Gestor database backup');
+            $this->writeBackupLine($stream, '-- Created: ' . date(DATE_ATOM));
+            $this->writeBackupLine($stream, 'SET FOREIGN_KEY_CHECKS=0;');
+            $this->writeBackupLine($stream, '');
+
+            foreach ($db->listTables() as $table) {
+                $tableSql = $db->escapeIdentifiers($table);
+                $createRow = $db->query('SHOW CREATE TABLE ' . $tableSql)->getRowArray();
+                if (! $createRow) continue;
+                $createSql = $createRow['Create Table'] ?? $createRow['Create View'] ?? array_values($createRow)[1] ?? null;
+                if (! is_string($createSql) || $createSql === '') continue;
+
+                $tableCount++;
+                $this->writeBackupLine($stream, '-- Structure for ' . str_replace(["\r", "\n"], ' ', $table));
+                $this->writeBackupLine($stream, rtrim($createSql, ';') . ';');
+                $columnNames = $db->getFieldNames($table);
+                $columns = array_map(static fn ($column) => $db->escapeIdentifiers($column), $columnNames);
+                if ($columns === []) {
+                    $this->writeBackupLine($stream, '');
+                    continue;
+                }
+
+                $previousResultMode = $db->resultMode;
+                $db->resultMode = MYSQLI_USE_RESULT;
+                try {
+                    $rows = $db->query('SELECT * FROM ' . $tableSql);
+                } finally {
+                    $db->resultMode = $previousResultMode;
+                }
+                try {
+                    while (($row = $rows->getUnbufferedRow('array')) !== null) {
+                        $values = [];
+                        foreach ($columnNames as $columnName) {
+                            $value = $row[$columnName] ?? null;
+                            $values[] = $value === null ? 'NULL' : $db->escape($value);
+                        }
+                        $this->writeBackupLine($stream, 'INSERT INTO ' . $tableSql . ' (' . implode(', ', $columns) . ') VALUES (' . implode(', ', $values) . ');');
+                        $rowCount++;
+                    }
+                } finally {
+                    if (is_object($rows) && method_exists($rows, 'freeResult')) $rows->freeResult();
+                }
+                $this->writeBackupLine($stream, '');
+            }
+
+            $this->writeBackupLine($stream, 'SET FOREIGN_KEY_CHECKS=1;');
+            if (! fflush($stream)) throw new \RuntimeException('Não foi possível finalizar o arquivo SQL.');
+            if (! fclose($stream)) throw new \RuntimeException('Não foi possível fechar o arquivo SQL com segurança.');
+            $stream = false;
+            if ($db->transStatus() === false) throw new \RuntimeException('A leitura do banco foi interrompida.');
+            $db->transCommit();
+            $transactionStarted = false;
+
+            $hash = hash_file('sha256', $path);
+            $size = filesize($path);
+            if ($hash === false || $size === false) throw new \RuntimeException('Não foi possível conferir o arquivo SQL gerado.');
+
+            $filename = 'rzk-backup-' . date('Y-m-d-His') . '.sql';
+            session()->set('database_backup_downloaded_at', time());
+            session()->set('database_backup_meta', [
+                'generated_at' => date('Y-m-d H:i:s'),
+                'tables' => $tableCount,
+                'rows' => $rowCount,
+                'bytes' => $size,
+                'sha256' => $hash,
+                'filename' => $filename,
+            ]);
+            register_shutdown_function(static function () use ($path): void {
+                if (is_file($path)) @unlink($path);
+            });
+
+            return $this->response->download($path, null, true)
+                ->setFileName($filename)
+                ->setHeader('Content-Type', 'application/sql; charset=UTF-8')
+                ->setHeader('Content-Disposition', 'attachment; filename=' . $filename)
+                ->setHeader('Cache-Control', 'private, no-store')
+                ->setHeader('X-RZK-Backup-SHA256', $hash);
+        } catch (\Throwable $exception) {
+            if (is_resource($stream)) fclose($stream);
+            if ($transactionStarted) $db->transRollback();
+            if (is_file($path)) @unlink($path);
+            log_message('error', 'Falha ao gerar backup SQL: {message}', ['message' => $exception->getMessage()]);
+            return redirect()->to('/sistema/banco')->with('error', 'O backup não foi concluído. Nenhuma atualização do banco foi iniciada; tente novamente ou consulte o registro de erros da hospedagem.');
+        }
+    }
+
+    private function writeBackupLine($stream, string $line): void
+    {
+        $content = $line . PHP_EOL;
+        $offset = 0;
+        $length = strlen($content);
+        while ($offset < $length) {
+            $written = fwrite($stream, substr($content, $offset));
+            if ($written === false || $written === 0) throw new \RuntimeException('Sem espaço ou permissão para completar o backup.');
+            $offset += $written;
+        }
     }
 }

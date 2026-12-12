@@ -8,6 +8,7 @@
     <div><strong>Backup do banco de dados</strong><div class="eyebrow">Baixe um arquivo SQL para guardar fora da hospedagem. Inclui os dados de clientes e pagamentos.</div></div>
     <form method="post" action="<?= site_url('relatorios/backup') ?>"><?= csrf_field() ?><button>Baixar backup SQL</button></form>
 </div>
+<?php if (is_array($backupMeta ?? null)): ?><div class="flash">Último backup gerado: <?= esc($backupMeta['generated_at']) ?> · <?= (int) $backupMeta['tables'] ?> tabelas · <?= number_format((int) $backupMeta['rows'], 0, ',', '.') ?> registros · <?= number_format((int) $backupMeta['bytes'], 0, ',', '.') ?> bytes · SHA-256: <code><?= esc($backupMeta['sha256']) ?></code></div><?php endif ?>
 <form class="card" method="get" action="<?= site_url('relatorios') ?>">
     <div class="form-grid">
         <div class="field"><label>Mês do relatório</label><input type="month" name="month" value="<?= esc($month) ?>"></div>

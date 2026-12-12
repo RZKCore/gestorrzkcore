@@ -22,6 +22,7 @@ Painel web leve, em português, para controle administrativo de clientes, vencim
 - Relatórios por mês, painel e forma de pagamento, com exportação CSV
 - Exportação CSV dos pagamentos de cada mês, com dados do cliente e painel
 - Backup SQL do banco disponível na tela de Relatórios
+- Geração de backup SQL em arquivo temporário privado, com leitura em fluxo, contagem de tabelas/registros e SHA-256
 - Cadastro, edição e exclusão de servidores
 - Busca de servidores por nome, endereço ou provedor, com contagem por status
 - Layout responsivo para celular e computador
@@ -66,7 +67,7 @@ Este MVP é um gestor administrativo. Permite cadastrar painéis manualmente e v
 
 ## Backup online
 
-Entre no sistema, abra Relatórios e escolha Baixar backup SQL. Antes de atualizar o esquema, use também **Banco de dados → Baixar backup SQL agora**. Guarde o arquivo em um local seguro, separado da hospedagem. Para restaurar, crie um banco vazio no painel da hospedagem e importe o arquivo pelo phpMyAdmin. O arquivo .env não faz parte do backup e deve ser guardado separadamente no Gerenciador de Arquivos.
+Entre no sistema, abra Relatórios e escolha Baixar backup SQL. A geração usa um arquivo temporário privado, transmite o SQL ao navegador em partes e remove o temporário ao terminar. Em **Banco de dados → Baixar backup SQL agora**, o painel mostra a quantidade de tabelas/registros e o SHA-256 do arquivo gerado. Guarde o backup em um local seguro, separado da hospedagem. Para restaurar, crie um banco vazio no painel da hospedagem e importe o arquivo pelo phpMyAdmin. O arquivo .env não faz parte do backup e deve ser guardado separadamente no Gerenciador de Arquivos.
 
 ## Auditoria
 
