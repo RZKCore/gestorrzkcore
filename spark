@@ -1,0 +1,17 @@
+#!/usr/bin/env php
+<?php
+
+use CodeIgniter\Boot;
+use Config\Paths;
+
+$minPhpVersion = '8.2';
+if (version_compare(PHP_VERSION, $minPhpVersion, '<')) {
+    fwrite(STDERR, "PHP 8.2 ou superior é necessário.\n");
+    exit(1);
+}
+
+define('ROOTPATH', __DIR__ . DIRECTORY_SEPARATOR);
+require ROOTPATH . 'app/Config/Paths.php';
+$paths = new Paths();
+require $paths->systemDirectory . '/Boot.php';
+exit(Boot::bootSpark($paths));

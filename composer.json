@@ -1,0 +1,6 @@
+{
+  "name": "rzk/gestor",
+  "description": "Gestor web de clientes, pagamentos e servidores com CodeIgniter 4 e MySQL.",
+  "type": "project",
+  "require": { "php": "^8.2" }
+}

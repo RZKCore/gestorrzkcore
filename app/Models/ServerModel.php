@@ -1,0 +1,16 @@
+<?php
+
+namespace App\Models;
+
+use CodeIgniter\Model;
+
+class ServerModel extends Model
+{
+    protected $table = 'servers';
+    protected $allowedFields = ['name', 'host', 'port', 'provider', 'status', 'notes'];
+    protected $useTimestamps = true;
+    protected $validationRules = [
+        'name' => 'required|min_length[2]|max_length[150]',
+        'status' => 'required|in_list[Ativo,Manutenção,Inativo]',
+    ];
+}

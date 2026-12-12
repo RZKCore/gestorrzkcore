@@ -1,0 +1,20 @@
+Options -Indexes
+RewriteEngine On
+
+# Open the web installer directly, before the framework is booted.
+RewriteRule ^install/?$ install.php [END]
+
+# Shared hosting may point the domain to the project root instead of /public.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php/$1 [L,QSA]
+
+<FilesMatch "^(\.env.*|\.git.*|composer\.(json|lock)|README\.md|spark)$">
+    <IfModule authz_core_module>
+        Require all denied
+    </IfModule>
+    <IfModule !authz_core_module>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

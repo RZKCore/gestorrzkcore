@@ -1,0 +1,10 @@
+Options -Indexes
+RewriteEngine On
+
+# Open the installer without booting CodeIgniter first.
+RewriteRule ^install/?$ install.php [END]
+
+# Send all requests to the front controller unless the file or directory exists.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php/$1 [L]

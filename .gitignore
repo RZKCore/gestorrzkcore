@@ -1,0 +1,32 @@
+# Credentials and environment-specific configuration
+/.env*
+!/.env.example
+
+# Runtime data and logs
+/writable/cache/*
+!/writable/cache/index.html
+/writable/debugbar/*
+!/writable/debugbar/index.html
+/writable/logs/*
+!/writable/logs/index.html
+/writable/session/*
+!/writable/session/index.html
+/writable/uploads/*
+!/writable/uploads/index.html
+/writable/installed.lock
+
+# Local and generated artifacts
+/.diagnostico-login-key.txt
+/diagnostico-rzk.php
+/*.zip
+/_ci4_release/
+/hotfix-*/
+/release-*/
+/production-phase1-stage/
+/ci4-v4.7.7.zip
+/vendor/
+/tests/_support/Database/
+*.log
+*.tmp
+Thumbs.db
+.DS_Store
