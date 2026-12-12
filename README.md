@@ -34,6 +34,7 @@ Painel web leve, em português, para controle administrativo de clientes, vencim
 - Atualização versionada do esquema MySQL pelo navegador, com verificação de integridade e backup obrigatório
 - Histórico de auditoria para alterações financeiras e administrativas, com consulta protegida no painel
 - Diagnóstico autenticado e somente de leitura para requisitos PHP, extensões, HTTPS, MySQL, esquema e permissões de escrita
+- Recuperação de senha por link temporário, token de uso único e entrega por SMTP configurado na hospedagem
 
 ## Requisitos da hospedagem
 
@@ -77,6 +78,10 @@ A tela Auditoria registra criação, edição e exclusão de clientes, pagamento
 ## Diagnóstico da hospedagem
 
 Abra **Diagnóstico** no menu para conferir HTTPS, versão/extensões do PHP, diretórios graváveis, conexão MySQL, tabelas e versão do esquema. A tela não altera arquivos ou dados e não revela credenciais. O resumo de backup é limitado à sessão atual do administrador.
+
+## Recuperação de senha
+
+O login oferece **Esqueci minha senha**. O link é enviado pelo SMTP configurado no `.env`, expira em 30 minutos, só pode ser usado uma vez e o banco armazena apenas o hash do token. Configure `email.*` no `.env` com os dados fornecidos pela hospedagem; nunca publique esse arquivo ou suas credenciais no GitHub. A tela Diagnóstico indica se os campos SMTP parecem preenchidos, sem revelar seus valores.
 
 ## Código e atualizações
 

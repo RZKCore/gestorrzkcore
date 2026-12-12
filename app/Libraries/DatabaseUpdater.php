@@ -5,7 +5,7 @@ namespace App\Libraries;
 /** Browser-safe, repeatable schema update for shared hosting without SSH. */
 class DatabaseUpdater
 {
-    public const VERSION = '20261212_002_audit_log';
+    public const VERSION = '20261212_003_password_reset';
 
     public function hasCurrentVersion(): bool
     {
@@ -71,6 +71,7 @@ class DatabaseUpdater
             'hasPanelId' => $hasPanelId,
             'hasMigrationTable' => $hasMigrationTable,
             'hasAuditLogs' => $hasAuditLogs,
+            'hasPasswordResetTokens' => $db->tableExists('password_reset_tokens'),
             'applied' => $applied,
             'orphanPayments' => $orphanPayments,
             'orphanPanels' => $orphanPanels,
@@ -146,6 +147,21 @@ class DatabaseUpdater
                 KEY audit_created_at (created_at),
                 KEY audit_entity (entity, entity_id),
                 KEY audit_actor (actor_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        }
+        if (! $db->tableExists('password_reset_tokens')) {
+            $db->query("CREATE TABLE password_reset_tokens (
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                user_id INT UNSIGNED NOT NULL,
+                token_hash CHAR(64) NOT NULL,
+                expires_at DATETIME NOT NULL,
+                used_at DATETIME NULL,
+                request_ip VARCHAR(45) NULL,
+                created_at DATETIME NOT NULL,
+                PRIMARY KEY (id),
+                UNIQUE KEY password_reset_token_hash (token_hash),
+                KEY password_reset_user (user_id),
+                KEY password_reset_expiry (expires_at)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         }
         if (! $this->hasCurrentVersion()) {

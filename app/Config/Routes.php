@@ -16,6 +16,8 @@ $routes->setAutoRoute(false);
 $routes->get('/', 'Dashboard::index', ['filter' => 'auth']);
 $routes->get('avisos', 'Notices::index', ['filter' => 'auth']);
 $routes->match(['get', 'post'], 'login', 'Auth::login');
+$routes->match(['get', 'post'], 'esqueci-senha', 'Auth::forgotPassword');
+$routes->match(['get', 'post'], 'redefinir-senha', 'Auth::resetPassword');
 $routes->post('logout', 'Auth::logout', ['filter' => 'auth']);
 $routes->match(['get', 'post'], 'conta/senha', 'Account::password', ['filter' => 'auth']);
 $routes->match(['get', 'post'], 'sistema/banco', 'System::database', ['filter' => 'auth']);

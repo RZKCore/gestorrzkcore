@@ -13,7 +13,7 @@ class Audit extends Controller
         $from = (string) $this->request->getGet('from');
         $to = (string) $this->request->getGet('to');
         $entities = ['client', 'payment', 'panel', 'server', 'account', 'access'];
-        $actions = ['create', 'update', 'delete', 'cascade_delete', 'renewal', 'password_changed', 'login_success', 'login_failed', 'logout'];
+        $actions = ['create', 'update', 'delete', 'cascade_delete', 'renewal', 'password_changed', 'password_reset', 'login_success', 'login_failed', 'logout'];
 
         $builder = db_connect()->table('audit_logs')->select('id, actor_name, action, entity, entity_id, details, ip_address, created_at');
         if (in_array($entity, $entities, true)) $builder->where('entity', $entity); else $entity = '';

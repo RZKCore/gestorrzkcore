@@ -37,7 +37,7 @@ class System extends Controller
             $server = $db->query('SELECT VERSION() AS version')->getRowArray();
             $databaseVersion = (string) ($server['version'] ?? 'conectado');
             $databaseConnected = true;
-            foreach (['users', 'clients', 'payments', 'panels', 'servers', 'audit_logs', 'schema_migrations'] as $table) {
+            foreach (['users', 'clients', 'payments', 'panels', 'servers', 'audit_logs', 'password_reset_tokens', 'schema_migrations'] as $table) {
                 if (! $db->tableExists($table)) $missingTables[] = $table;
             }
         } catch (Throwable $exception) {
@@ -62,6 +62,21 @@ class System extends Controller
         $production = ENVIRONMENT === 'production';
         $add('Ambiente', $production, $production ? 'Production' : 'Ambiente atual: ' . ENVIRONMENT);
 
+        $appConfig = config('App');
+        $baseUrl = parse_url((string) $appConfig->baseURL);
+        $publicUrlReady = ($baseUrl['scheme'] ?? '') === 'https'
+            && ! in_array(strtolower((string) ($baseUrl['host'] ?? '')), ['localhost', '127.0.0.1', 'seudominio.com'], true);
+        $add('URL pública', $publicUrlReady, $publicUrlReady ? 'Endereço HTTPS configurado' : 'Configure app.baseURL no .env com o domínio HTTPS real');
+
+        $emailConfig = config('Email');
+        $emailReady = strtolower((string) $emailConfig->protocol) === 'smtp'
+            && filter_var((string) $emailConfig->fromEmail, FILTER_VALIDATE_EMAIL) !== false
+            && trim((string) $emailConfig->SMTPHost) !== ''
+            && trim((string) $emailConfig->SMTPUser) !== ''
+            && trim((string) $emailConfig->SMTPPass) !== ''
+            && (int) $emailConfig->SMTPPort > 0;
+        $add('SMTP para recuperação', $emailReady, $emailReady ? 'Configuração SMTP presente; credenciais ocultas' : 'Copie os dados SMTP da hospedagem para o .env; nenhum segredo é mostrado aqui');
+
         $backupMeta = session()->get('database_backup_meta');
         $okCount = count(array_filter($checks, static fn ($check) => $check['ok']));
 
@@ -71,7 +86,7 @@ class System extends Controller
             'okCount' => $okCount,
             'checkCount' => count($checks),
             'backupMeta' => is_array($backupMeta) ? $backupMeta : null,
-            'timezone' => config('App')->appTimezone,
+            'timezone' => $appConfig->appTimezone,
             'memoryLimit' => ini_get('memory_limit') ?: 'não definido',
         ]);
     }

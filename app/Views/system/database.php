@@ -20,6 +20,7 @@
             <li>Índices: <?= count(array_filter($status['indexes'])) ?>/3 presentes; relações de integridade: pagamentos <?= $status['paymentForeignKey'] ? 'ok' : 'será criada' ?>, painéis <?= $status['panelForeignKey'] ? 'ok' : 'será criada' ?></li>
             <li>Versão <?= esc($version) ?>: <?= $status['applied'] ? 'já aplicada' : 'pendente' ?></li>
             <li><?= $status['hasAuditLogs'] ? 'Tabela de auditoria encontrada' : 'Será criada a tabela de auditoria das ações administrativas' ?></li>
+            <li><?= $status['hasPasswordResetTokens'] ? 'Tabela de recuperação de senha encontrada' : 'Será criada a tabela protegida para links temporários de recuperação de senha' ?></li>
         </ul>
     <?php endif ?>
 
