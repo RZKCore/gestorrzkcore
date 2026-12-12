@@ -8,6 +8,7 @@
 - O painel guarda, na sessão do administrador, nome, tamanho, contagem de tabelas/registros e SHA-256 do arquivo gerado. O hash também vai no cabeçalho HTTP `X-RZK-Backup-SHA256`.
 - O arquivo temporário recebe permissão restrita e é removido no encerramento da resposta.
 - A documentação esclarece o fluxo de restauração pelo phpMyAdmin e que `.env` deve ser guardado separadamente.
+- Esta fase não altera o esquema MySQL; a atualização não exige nova execução do atualizador de banco.
 
 ## Verificação e limites
 
