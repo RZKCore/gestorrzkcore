@@ -9,7 +9,6 @@ class Panels extends Controller
 {
     public function index()
     {
-        PanelModel::ensureSchema();
         $db = db_connect();
         $monthStart = date('Y-m-01');
         $monthEnd = date('Y-m-t');
@@ -41,7 +40,6 @@ class Panels extends Controller
 
     public function show(int $id)
     {
-        PanelModel::ensureSchema();
         $panel = (new PanelModel())->find($id);
         if (! $panel) return redirect()->to('/paineis')->with('error', 'Painel não encontrado.');
 
@@ -106,7 +104,6 @@ class Panels extends Controller
 
     public function edit(int $id)
     {
-        PanelModel::ensureSchema();
         $panel = (new PanelModel())->find($id);
         if (! $panel) return redirect()->to('/paineis')->with('error', 'Painel não encontrado.');
         return $this->form($panel);
@@ -114,7 +111,6 @@ class Panels extends Controller
 
     private function form(?array $panel = null)
     {
-        PanelModel::ensureSchema();
         $model = new PanelModel();
         if ($this->request->getMethod() === 'POST') {
             $data = $this->request->getPost(['name', 'provider', 'url', 'status', 'notes']);
@@ -130,7 +126,6 @@ class Panels extends Controller
 
     public function delete(int $id)
     {
-        PanelModel::ensureSchema();
         db_connect()->table('clients')->where('panel_id', $id)->update(['panel_id' => null]);
         (new PanelModel())->delete($id);
         return redirect()->to('/paineis')->with('message', 'Painel excluído. Os clientes vinculados foram mantidos.');

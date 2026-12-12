@@ -30,6 +30,7 @@ Painel web leve, em português, para controle administrativo de clientes, vencim
 - Páginas autenticadas sinalizadas para não serem armazenadas no cache do navegador
 - Alteração autenticada de senha, com confirmação da senha atual e mínimo de 12 caracteres
 - Encerramento de sessão via POST protegido por CSRF e cookie de sessão seguro para HTTPS
+- Atualização versionada do esquema MySQL pelo navegador, com verificação de integridade e backup obrigatório
 
 ## Requisitos da hospedagem
 
@@ -51,6 +52,7 @@ Esta versão inclui a distribuição oficial do CodeIgniter 4.7.7 em `system/` e
 5. Abra `https://seudominio.com/install` ou `https://seudominio.com/install.php`, informe MySQL e crie o administrador com uma senha de pelo menos 12 caracteres. O instalador cria as tabelas e impede nova instalação se encontrar um administrador existente.
 6. Apague `install.php` da raiz e `public/install.php` pelo Gerenciador de Arquivos depois da instalação.
 7. Entre em `https://seudominio.com/login`.
+8. Na primeira entrada após esta atualização do sistema, o painel abrirá `Banco de dados`. Baixe o backup SQL para seu computador e use **Atualizar banco**. Se a inspeção indicar vínculos inválidos ou mecanismo diferente de InnoDB, resolva a pendência antes de prosseguir. A atualização pode ser repetida com segurança se a hospedagem interromper a execução.
 
 ## Desenvolvimento local
 
@@ -62,7 +64,7 @@ Este MVP é um gestor administrativo. Permite cadastrar painéis manualmente e v
 
 ## Backup online
 
-Entre no sistema, abra Relatórios e escolha Baixar backup SQL. Guarde o arquivo em um local seguro, separado da hospedagem. Para restaurar, crie um banco vazio no painel da hospedagem e importe o arquivo pelo phpMyAdmin. O arquivo .env não faz parte do backup e deve ser guardado separadamente no Gerenciador de Arquivos.
+Entre no sistema, abra Relatórios e escolha Baixar backup SQL. Antes de atualizar o esquema, use também **Banco de dados → Baixar backup SQL agora**. Guarde o arquivo em um local seguro, separado da hospedagem. Para restaurar, crie um banco vazio no painel da hospedagem e importe o arquivo pelo phpMyAdmin. O arquivo .env não faz parte do backup e deve ser guardado separadamente no Gerenciador de Arquivos.
 
 ## Código e atualizações
 

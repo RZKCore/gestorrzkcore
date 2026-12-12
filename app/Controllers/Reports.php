@@ -2,14 +2,12 @@
 
 namespace App\Controllers;
 
-use App\Models\PanelModel;
 use CodeIgniter\Controller;
 
 class Reports extends Controller
 {
     public function index()
     {
-        PanelModel::ensureSchema();
         $month = (string) $this->request->getGet('month');
         if (! preg_match('/^\d{4}-\d{2}$/', $month) || ! checkdate((int) substr($month, 5, 2), 1, (int) substr($month, 0, 4))) {
             $month = date('Y-m');
@@ -56,7 +54,6 @@ class Reports extends Controller
 
     public function exportClients()
     {
-        PanelModel::ensureSchema();
         $q = trim((string) $this->request->getGet('q'));
         $panelId = max(0, (int) $this->request->getGet('panel_id'));
         $status = (string) $this->request->getGet('status');
@@ -133,7 +130,6 @@ class Reports extends Controller
 
     public function backup()
     {
-        PanelModel::ensureSchema();
         $db = db_connect();
         $lines = [
             '-- RZK Gestor database backup',
@@ -167,6 +163,7 @@ class Reports extends Controller
 
         $lines[] = 'SET FOREIGN_KEY_CHECKS=1;';
         $filename = 'rzk-backup-' . date('Y-m-d-His') . '.sql';
+        session()->set('database_backup_downloaded_at', time());
         return $this->response
             ->setHeader('Content-Type', 'application/sql; charset=UTF-8')
             ->setHeader('Content-Disposition', 'attachment; filename=' . $filename)

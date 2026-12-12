@@ -5,7 +5,6 @@ namespace App\Filters;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
-use CodeIgniter\HTTP\RedirectResponse;
 
 class AuthFilter implements FilterInterface
 {
@@ -13,6 +12,20 @@ class AuthFilter implements FilterInterface
     {
         if (! session()->get('user_id')) {
             return redirect()->to('/login');
+        }
+
+        $path = trim(uri_string(), '/');
+        if (in_array($path, ['sistema/banco', 'relatorios/backup'], true)) {
+            return null;
+        }
+
+        try {
+            if (! (new \App\Libraries\DatabaseUpdater())->hasCurrentVersion()) {
+                return redirect()->to('/sistema/banco');
+            }
+        } catch (\Throwable $exception) {
+            log_message('error', 'Não foi possível verificar a versão do esquema: {message}', ['message' => $exception->getMessage()]);
+            return redirect()->to('/sistema/banco');
         }
     }
 

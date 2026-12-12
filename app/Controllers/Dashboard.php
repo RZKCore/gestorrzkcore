@@ -3,8 +3,8 @@
 namespace App\Controllers;
 
 use App\Models\ClientModel;
-use App\Models\PanelModel;
 use App\Models\PaymentModel;
+use App\Models\PanelModel;
 use App\Models\ServerModel;
 use CodeIgniter\Controller;
 
@@ -12,7 +12,6 @@ class Dashboard extends Controller
 {
     public function index()
     {
-        PanelModel::ensureSchema();
         $db = db_connect();
         $today = date('Y-m-d');
         $weekEnd = date('Y-m-d', strtotime('+7 days'));

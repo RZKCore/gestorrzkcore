@@ -3,7 +3,6 @@
 namespace App\Controllers;
 
 use App\Models\ClientModel;
-use App\Models\PanelModel;
 use App\Models\PaymentModel;
 use CodeIgniter\Controller;
 
@@ -11,7 +10,6 @@ class Payments extends Controller
 {
     public function index()
     {
-        PanelModel::ensureSchema();
         $db = db_connect();
         $from = (string) $this->request->getGet('from');
         $to = (string) $this->request->getGet('to');

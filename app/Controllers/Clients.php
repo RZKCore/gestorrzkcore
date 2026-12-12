@@ -10,7 +10,6 @@ class Clients extends Controller
 {
     public function index()
     {
-        PanelModel::ensureSchema();
         $model = new ClientModel();
         $q = trim((string) $this->request->getGet('q'));
         $panelId = max(0, (int) $this->request->getGet('panel_id'));
@@ -35,7 +34,6 @@ class Clients extends Controller
 
     public function show(int $id)
     {
-        PanelModel::ensureSchema();
         $db = db_connect();
         $client = $db->table('clients c')
             ->select('c.*, p.name AS panel_name, p.provider AS panel_provider')
@@ -73,7 +71,6 @@ class Clients extends Controller
 
     private function form(?array $client = null)
     {
-        PanelModel::ensureSchema();
         $model = new ClientModel();
         $selectedPanelId = (int) ($client['panel_id'] ?? $this->request->getGet('panel_id') ?? 0);
         if ($this->request->getMethod() === 'POST') {
