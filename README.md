@@ -72,7 +72,7 @@ Entre no sistema, abra Relatórios e escolha Baixar backup SQL. A geração usa 
 
 ## Auditoria
 
-A tela Auditoria registra criação, edição e exclusão de clientes, pagamentos, painéis e servidores, remoções de pagamentos causadas pela exclusão de clientes, renovações e alterações de senha. Ela armazena apenas os campos operacionais necessários; senha, e-mail, telefone, observações e hash de senha não são gravados no histórico.
+A tela Auditoria registra criação, edição e exclusão de clientes, pagamentos, painéis e servidores, remoções de pagamentos causadas pela exclusão de clientes, renovações, alterações de senha e eventos de entrada/saída. Ela armazena apenas os campos operacionais necessários; senha, e-mail, telefone, observações e hash de senha não são gravados no histórico.
 
 ## Diagnóstico da hospedagem
 

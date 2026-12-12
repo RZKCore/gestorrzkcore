@@ -17,6 +17,9 @@ class AuditLogger
     public function record(string $action, string $entity, ?int $entityId, ?array $before = null, ?array $after = null): bool
     {
         try {
+            $db = db_connect();
+            if (! $db->tableExists('audit_logs')) return false;
+
             $fields = self::FIELDS[$entity] ?? [];
             $changes = [];
             foreach ($fields as $field) {
@@ -28,7 +31,7 @@ class AuditLogger
             }
 
             $request = service('request');
-            $saved = db_connect()->table('audit_logs')->insert([
+            $saved = $db->table('audit_logs')->insert([
                 'actor_id' => session()->get('user_id') ? (int) session()->get('user_id') : null,
                 'actor_name' => session()->get('user_name') ?: null,
                 'action' => $action,

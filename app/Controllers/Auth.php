@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\UserModel;
+use App\Libraries\AuditLogger;
 use CodeIgniter\Controller;
 
 class Auth extends Controller
@@ -29,8 +30,10 @@ class Auth extends Controller
                 $throttler->remove($throttleKey);
                 session()->regenerate(true);
                 session()->set(['user_id' => $user['id'], 'user_name' => $user['name']]);
+                (new AuditLogger())->record('login_success', 'access', (int) $user['id']);
                 return redirect()->to('/');
             }
+            (new AuditLogger())->record('login_failed', 'access', $user ? (int) $user['id'] : null);
             return view('auth/login', ['error' => 'E-mail ou senha inválidos.']);
         }
         return view('auth/login');
@@ -38,6 +41,7 @@ class Auth extends Controller
 
     public function logout()
     {
+        (new AuditLogger())->record('logout', 'access', session()->get('user_id') ? (int) session()->get('user_id') : null);
         session()->destroy();
         return redirect()->to('/login');
     }
