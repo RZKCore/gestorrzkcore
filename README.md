@@ -33,6 +33,7 @@ Painel web leve, em português, para controle administrativo de clientes, vencim
 - Encerramento de sessão via POST protegido por CSRF e cookie de sessão seguro para HTTPS
 - Atualização versionada do esquema MySQL pelo navegador, com verificação de integridade e backup obrigatório
 - Histórico de auditoria para alterações financeiras e administrativas, com consulta protegida no painel
+- Diagnóstico autenticado e somente de leitura para requisitos PHP, extensões, HTTPS, MySQL, esquema e permissões de escrita
 
 ## Requisitos da hospedagem
 
@@ -72,6 +73,10 @@ Entre no sistema, abra Relatórios e escolha Baixar backup SQL. A geração usa 
 ## Auditoria
 
 A tela Auditoria registra criação, edição e exclusão de clientes, pagamentos, painéis e servidores, remoções de pagamentos causadas pela exclusão de clientes, renovações e alterações de senha. Ela armazena apenas os campos operacionais necessários; senha, e-mail, telefone, observações e hash de senha não são gravados no histórico.
+
+## Diagnóstico da hospedagem
+
+Abra **Diagnóstico** no menu para conferir HTTPS, versão/extensões do PHP, diretórios graváveis, conexão MySQL, tabelas e versão do esquema. A tela não altera arquivos ou dados e não revela credenciais. O resumo de backup é limitado à sessão atual do administrador.
 
 ## Código e atualizações
 

@@ -8,6 +8,74 @@ use Throwable;
 
 class System extends Controller
 {
+    public function diagnostics()
+    {
+        $checks = [];
+        $add = static function (string $label, bool $ok, string $detail) use (&$checks): void {
+            $checks[] = ['label' => $label, 'ok' => $ok, 'detail' => $detail];
+        };
+
+        $add('HTTPS', $this->request->isSecure(), $this->request->isSecure() ? 'Conexão segura ativa' : 'O acesso atual não está usando HTTPS');
+        $phpOkay = version_compare(PHP_VERSION, '8.2.0', '>=');
+        $add('PHP', $phpOkay, PHP_VERSION . ($phpOkay ? ' · requisito atendido' : ' · requer 8.2 ou superior'));
+        foreach (['mysqli', 'intl', 'mbstring'] as $extension) {
+            $loaded = extension_loaded($extension);
+            $add('Extensão ' . $extension, $loaded, $loaded ? 'Disponível' : 'Não carregada');
+        }
+
+        foreach (['cache', 'logs', 'session'] as $directory) {
+            $path = WRITEPATH . $directory;
+            $ready = is_dir($path) && is_writable($path);
+            $add('writable/' . $directory, $ready, $ready ? 'Pasta existente e gravável' : 'Verifique se a pasta existe e permite gravação pelo PHP');
+        }
+
+        $databaseVersion = null;
+        $databaseConnected = false;
+        $missingTables = [];
+        try {
+            $db = db_connect();
+            $server = $db->query('SELECT VERSION() AS version')->getRowArray();
+            $databaseVersion = (string) ($server['version'] ?? 'conectado');
+            $databaseConnected = true;
+            foreach (['users', 'clients', 'payments', 'panels', 'servers', 'audit_logs', 'schema_migrations'] as $table) {
+                if (! $db->tableExists($table)) $missingTables[] = $table;
+            }
+        } catch (Throwable $exception) {
+            log_message('error', 'Diagnóstico: falha de conexão com MySQL: {message}', ['message' => $exception->getMessage()]);
+        }
+        $add('MySQL', $databaseConnected, $databaseConnected ? 'Conectado · ' . $databaseVersion : 'Não foi possível conectar. Confira o log privado da hospedagem.');
+        $tablesOkay = $databaseConnected && $missingTables === [];
+        $add('Tabelas principais', $tablesOkay, $tablesOkay ? 'Todas as tabelas esperadas foram encontradas' : ($databaseConnected ? 'Ausentes: ' . implode(', ', $missingTables) : 'Indisponível sem conexão MySQL'));
+
+        $updater = new DatabaseUpdater();
+        try {
+            $schemaReady = $updater->hasCurrentVersion();
+        } catch (Throwable $exception) {
+            $schemaReady = false;
+        }
+        $add('Versão do esquema', $schemaReady, $schemaReady ? 'Atualizada' : 'Pendente ou não foi possível verificar; acesse Atualização do banco');
+
+        $cookieConfig = config('Cookie');
+        $sessionConfig = config('Session');
+        $cookiesSecure = $cookieConfig->secure && $sessionConfig->cookieSecure;
+        $add('Cookies seguros', $cookiesSecure, $cookiesSecure ? 'Cookies de sessão marcados como Secure' : 'Ative HTTPS e a configuração Secure para cookies');
+        $production = ENVIRONMENT === 'production';
+        $add('Ambiente', $production, $production ? 'Production' : 'Ambiente atual: ' . ENVIRONMENT);
+
+        $backupMeta = session()->get('database_backup_meta');
+        $okCount = count(array_filter($checks, static fn ($check) => $check['ok']));
+
+        return view('system/diagnostics', [
+            'title' => 'Diagnóstico do sistema',
+            'checks' => $checks,
+            'okCount' => $okCount,
+            'checkCount' => count($checks),
+            'backupMeta' => is_array($backupMeta) ? $backupMeta : null,
+            'timezone' => config('App')->appTimezone,
+            'memoryLimit' => ini_get('memory_limit') ?: 'não definido',
+        ]);
+    }
+
     public function database()
     {
         $updater = new DatabaseUpdater();

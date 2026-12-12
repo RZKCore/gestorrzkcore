@@ -19,6 +19,7 @@ $routes->match(['get', 'post'], 'login', 'Auth::login');
 $routes->post('logout', 'Auth::logout', ['filter' => 'auth']);
 $routes->match(['get', 'post'], 'conta/senha', 'Account::password', ['filter' => 'auth']);
 $routes->match(['get', 'post'], 'sistema/banco', 'System::database', ['filter' => 'auth']);
+$routes->get('sistema/diagnostico', 'System::diagnostics', ['filter' => 'auth']);
 $routes->get('clientes', 'Clients::index', ['filter' => 'auth']);
 $routes->get('clientes/(:num)', 'Clients::show/$1', ['filter' => 'auth']);
 $routes->match(['get', 'post'], 'clientes/novo', 'Clients::create', ['filter' => 'auth']);
