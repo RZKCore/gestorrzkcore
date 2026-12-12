@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Models\ClientModel;
 use App\Models\PanelModel;
+use App\Libraries\AuditLogger;
 use CodeIgniter\Controller;
 
 class Clients extends Controller
@@ -80,7 +81,16 @@ class Clients extends Controller
             if (trim((string) ($data['price'] ?? '')) === '') $data['price'] = '0.00';
             $valid = $model->validate($data);
             if ($valid) {
-                $client ? $model->update($client['id'], $data) : $model->insert($data);
+                $db = db_connect();
+                $db->transBegin();
+                $clientId = $client ? (int) $client['id'] : $model->insert($data);
+                $saved = $client ? $clientId !== false && $model->update($clientId, $data) : $clientId !== false;
+                $auditSaved = $saved && (new AuditLogger())->record($client ? 'update' : 'create', 'client', (int) $clientId, $client, $data);
+                if (! $saved || ! $auditSaved || $db->transStatus() === false) {
+                    $db->transRollback();
+                    return redirect()->to('/clientes')->with('error', 'Não foi possível salvar o cliente e registrar a auditoria. Nenhuma alteração foi aplicada.');
+                }
+                $db->transCommit();
                 return redirect()->to('/clientes')->with('message', 'Cliente salvo com sucesso.');
             }
             return view('clients/form', ['title' => $client ? 'Editar cliente' : 'Novo cliente', 'client' => $client, 'panels' => $this->availablePanels(), 'selectedPanelId' => (int) ($data['panel_id'] ?? $selectedPanelId), 'errors' => $model->errors()]);
@@ -95,7 +105,26 @@ class Clients extends Controller
 
     public function delete(int $id)
     {
-        (new ClientModel())->delete($id);
+        $model = new ClientModel();
+        $client = $model->find($id);
+        if (! $client) return redirect()->to('/clientes')->with('error', 'Cliente não encontrado.');
+        $db = db_connect();
+        $db->transBegin();
+        $payments = $db->table('payments')->where('client_id', $id)->get()->getResultArray();
+        $audit = new AuditLogger();
+        foreach ($payments as $payment) {
+            if (! $audit->record('cascade_delete', 'payment', (int) $payment['id'], $payment)) {
+                $db->transRollback();
+                return redirect()->to('/clientes')->with('error', 'Não foi possível registrar o histórico financeiro da exclusão.');
+            }
+        }
+        $deleted = $model->delete($id);
+        $auditSaved = $deleted && $audit->record('delete', 'client', $id, $client);
+        if (! $deleted || ! $auditSaved || $db->transStatus() === false) {
+            $db->transRollback();
+            return redirect()->to('/clientes')->with('error', 'Não foi possível excluir o cliente e registrar a auditoria.');
+        }
+        $db->transCommit();
         return redirect()->to('/clientes')->with('message', 'Cliente excluído.');
     }
 }

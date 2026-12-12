@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\ServerModel;
+use App\Libraries\AuditLogger;
 use CodeIgniter\Controller;
 
 class Servers extends Controller
@@ -47,7 +48,16 @@ class Servers extends Controller
         if ($this->request->getMethod() === 'POST') {
             $data = $this->request->getPost(['name', 'host', 'port', 'provider', 'status', 'notes']);
             if ($model->validate($data)) {
-                $server ? $model->update($server['id'], $data) : $model->insert($data);
+                $db = db_connect();
+                $db->transBegin();
+                $serverId = $server ? (int) $server['id'] : $model->insert($data);
+                $saved = $server ? $serverId !== false && $model->update($serverId, $data) : $serverId !== false;
+                $auditSaved = $saved && (new AuditLogger())->record($server ? 'update' : 'create', 'server', (int) $serverId, $server, $data);
+                if (! $saved || ! $auditSaved || $db->transStatus() === false) {
+                    $db->transRollback();
+                    return redirect()->to('/servidores')->with('error', 'Não foi possível salvar o servidor e registrar a auditoria.');
+                }
+                $db->transCommit();
                 return redirect()->to('/servidores')->with('message', 'Servidor salvo.');
             }
             return view('servers/form', ['title' => $server ? 'Editar servidor' : 'Novo servidor', 'server' => $server, 'errors' => $model->errors()]);
@@ -57,7 +67,18 @@ class Servers extends Controller
 
     public function delete(int $id)
     {
-        (new ServerModel())->delete($id);
+        $model = new ServerModel();
+        $server = $model->find($id);
+        if (! $server) return redirect()->to('/servidores')->with('error', 'Servidor não encontrado.');
+        $db = db_connect();
+        $db->transBegin();
+        $deleted = $model->delete($id);
+        $auditSaved = $deleted && (new AuditLogger())->record('delete', 'server', $id, $server);
+        if (! $deleted || ! $auditSaved || $db->transStatus() === false) {
+            $db->transRollback();
+            return redirect()->to('/servidores')->with('error', 'Não foi possível excluir o servidor e registrar a auditoria.');
+        }
+        $db->transCommit();
         return redirect()->to('/servidores')->with('message', 'Servidor excluído.');
     }
 }

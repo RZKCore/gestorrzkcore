@@ -19,6 +19,7 @@
             <li>Pagamentos órfãos: <?= (int) $status['orphanPayments'] ?>; vínculos de painel inválidos: <?= (int) $status['orphanPanels'] ?></li>
             <li>Índices: <?= count(array_filter($status['indexes'])) ?>/3 presentes; relações de integridade: pagamentos <?= $status['paymentForeignKey'] ? 'ok' : 'será criada' ?>, painéis <?= $status['panelForeignKey'] ? 'ok' : 'será criada' ?></li>
             <li>Versão <?= esc($version) ?>: <?= $status['applied'] ? 'já aplicada' : 'pendente' ?></li>
+            <li><?= $status['hasAuditLogs'] ? 'Tabela de auditoria encontrada' : 'Será criada a tabela de auditoria das ações administrativas' ?></li>
         </ul>
     <?php endif ?>
 

@@ -5,7 +5,7 @@ namespace App\Libraries;
 /** Browser-safe, repeatable schema update for shared hosting without SSH. */
 class DatabaseUpdater
 {
-    public const VERSION = '20261212_001_integrity_indexes';
+    public const VERSION = '20261212_002_audit_log';
 
     public function hasCurrentVersion(): bool
     {
@@ -25,8 +25,13 @@ class DatabaseUpdater
         $missingTables = array_values(array_filter($required, static fn ($table) => ! $db->tableExists($table)));
         $hasPanels = $db->tableExists('panels');
         $hasPanelId = $db->tableExists('clients') && $db->fieldExists('panel_id', 'clients');
+        $hasAuditLogs = $db->tableExists('audit_logs');
         $engines = [];
-        foreach (array_filter(['clients', 'payments', 'panels'], static fn ($table) => $table === 'panels' ? $hasPanels : $db->tableExists($table)) as $table) {
+        foreach (array_filter(['clients', 'payments', 'panels', 'audit_logs'], static fn ($table) => match ($table) {
+            'panels' => $hasPanels,
+            'audit_logs' => $hasAuditLogs,
+            default => $db->tableExists($table),
+        }) as $table) {
             $row = $db->query('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$table])->getRowArray();
             $engines[$table] = strtoupper((string) ($row['ENGINE'] ?? ''));
         }
@@ -65,6 +70,7 @@ class DatabaseUpdater
             'hasPanels' => $hasPanels,
             'hasPanelId' => $hasPanelId,
             'hasMigrationTable' => $hasMigrationTable,
+            'hasAuditLogs' => $hasAuditLogs,
             'applied' => $applied,
             'orphanPayments' => $orphanPayments,
             'orphanPanels' => $orphanPanels,
@@ -123,6 +129,23 @@ class DatabaseUpdater
                 version VARCHAR(100) NOT NULL,
                 applied_at DATETIME NOT NULL,
                 PRIMARY KEY (version)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        }
+        if (! $db->tableExists('audit_logs')) {
+            $db->query("CREATE TABLE audit_logs (
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                actor_id INT UNSIGNED NULL,
+                actor_name VARCHAR(150) NULL,
+                action VARCHAR(32) NOT NULL,
+                entity VARCHAR(32) NOT NULL,
+                entity_id BIGINT UNSIGNED NULL,
+                details TEXT NULL,
+                ip_address VARCHAR(45) NULL,
+                created_at DATETIME NOT NULL,
+                PRIMARY KEY (id),
+                KEY audit_created_at (created_at),
+                KEY audit_entity (entity, entity_id),
+                KEY audit_actor (actor_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         }
         if (! $this->hasCurrentVersion()) {

@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\PanelModel;
+use App\Libraries\AuditLogger;
 use CodeIgniter\Controller;
 
 class Panels extends Controller
@@ -116,7 +117,16 @@ class Panels extends Controller
             $data = $this->request->getPost(['name', 'provider', 'url', 'status', 'notes']);
             if (($data['url'] ?? '') === '') $data['url'] = null;
             if ($model->validate($data)) {
-                $panel ? $model->update($panel['id'], $data) : $model->insert($data);
+                $db = db_connect();
+                $db->transBegin();
+                $panelId = $panel ? (int) $panel['id'] : $model->insert($data);
+                $saved = $panel ? $panelId !== false && $model->update($panelId, $data) : $panelId !== false;
+                $auditSaved = $saved && (new AuditLogger())->record($panel ? 'update' : 'create', 'panel', (int) $panelId, $panel, $data);
+                if (! $saved || ! $auditSaved || $db->transStatus() === false) {
+                    $db->transRollback();
+                    return redirect()->to('/paineis')->with('error', 'Não foi possível salvar o painel e registrar a auditoria.');
+                }
+                $db->transCommit();
                 return redirect()->to('/paineis')->with('message', 'Painel salvo.');
             }
             return view('panels/form', ['title' => $panel ? 'Editar painel' : 'Novo painel', 'panel' => $panel, 'errors' => $model->errors()]);
@@ -126,8 +136,19 @@ class Panels extends Controller
 
     public function delete(int $id)
     {
-        db_connect()->table('clients')->where('panel_id', $id)->update(['panel_id' => null]);
-        (new PanelModel())->delete($id);
+        $model = new PanelModel();
+        $panel = $model->find($id);
+        if (! $panel) return redirect()->to('/paineis')->with('error', 'Painel não encontrado.');
+        $db = db_connect();
+        $db->transBegin();
+        $db->table('clients')->where('panel_id', $id)->update(['panel_id' => null]);
+        $deleted = $model->delete($id);
+        $auditSaved = $deleted && (new AuditLogger())->record('delete', 'panel', $id, $panel);
+        if (! $deleted || ! $auditSaved || $db->transStatus() === false) {
+            $db->transRollback();
+            return redirect()->to('/paineis')->with('error', 'Não foi possível excluir o painel e registrar a auditoria.');
+        }
+        $db->transCommit();
         return redirect()->to('/paineis')->with('message', 'Painel excluído. Os clientes vinculados foram mantidos.');
     }
 }

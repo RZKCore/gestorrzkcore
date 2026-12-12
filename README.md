@@ -31,6 +31,7 @@ Painel web leve, em português, para controle administrativo de clientes, vencim
 - Alteração autenticada de senha, com confirmação da senha atual e mínimo de 12 caracteres
 - Encerramento de sessão via POST protegido por CSRF e cookie de sessão seguro para HTTPS
 - Atualização versionada do esquema MySQL pelo navegador, com verificação de integridade e backup obrigatório
+- Histórico de auditoria para alterações financeiras e administrativas, com consulta protegida no painel
 
 ## Requisitos da hospedagem
 
@@ -53,6 +54,7 @@ Esta versão inclui a distribuição oficial do CodeIgniter 4.7.7 em `system/` e
 6. Apague `install.php` da raiz e `public/install.php` pelo Gerenciador de Arquivos depois da instalação.
 7. Entre em `https://seudominio.com/login`.
 8. Na primeira entrada após esta atualização do sistema, o painel abrirá `Banco de dados`. Baixe o backup SQL para seu computador e use **Atualizar banco**. Se a inspeção indicar vínculos inválidos ou mecanismo diferente de InnoDB, resolva a pendência antes de prosseguir. A atualização pode ser repetida com segurança se a hospedagem interromper a execução.
+9. Após publicar uma nova versão com mudança de esquema, entre novamente em `Banco de dados`, baixe e guarde um backup e aplique a versão indicada na tela antes de voltar às demais funções.
 
 ## Desenvolvimento local
 
@@ -65,6 +67,10 @@ Este MVP é um gestor administrativo. Permite cadastrar painéis manualmente e v
 ## Backup online
 
 Entre no sistema, abra Relatórios e escolha Baixar backup SQL. Antes de atualizar o esquema, use também **Banco de dados → Baixar backup SQL agora**. Guarde o arquivo em um local seguro, separado da hospedagem. Para restaurar, crie um banco vazio no painel da hospedagem e importe o arquivo pelo phpMyAdmin. O arquivo .env não faz parte do backup e deve ser guardado separadamente no Gerenciador de Arquivos.
+
+## Auditoria
+
+A tela Auditoria registra criação, edição e exclusão de clientes, pagamentos, painéis e servidores, remoções de pagamentos causadas pela exclusão de clientes, renovações e alterações de senha. Ela armazena apenas os campos operacionais necessários; senha, e-mail, telefone, observações e hash de senha não são gravados no histórico.
 
 ## Código e atualizações
 

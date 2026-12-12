@@ -29,6 +29,7 @@ $routes->post('pagamentos/novo', 'Payments::create', ['filter' => 'auth']);
 $routes->match(['get', 'post'], 'pagamentos/(:num)/editar', 'Payments::edit/$1', ['filter' => 'auth']);
 $routes->post('pagamentos/(:num)/excluir', 'Payments::delete/$1', ['filter' => 'auth']);
 $routes->get('relatorios', 'Reports::index', ['filter' => 'auth']);
+$routes->get('auditoria', 'Audit::index', ['filter' => 'auth']);
 $routes->get('relatorios/clientes.csv', 'Reports::exportClients', ['filter' => 'auth']);
 $routes->get('relatorios/pagamentos.csv', 'Reports::exportPayments', ['filter' => 'auth']);
 $routes->post('relatorios/backup', 'Reports::backup', ['filter' => 'auth']);

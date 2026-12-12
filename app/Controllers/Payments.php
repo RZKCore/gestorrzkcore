@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Models\ClientModel;
 use App\Models\PaymentModel;
+use App\Libraries\AuditLogger;
 use CodeIgniter\Controller;
 
 class Payments extends Controller
@@ -66,6 +67,15 @@ class Payments extends Controller
             $db->transRollback();
             return redirect()->to('/pagamentos')->with('error', 'Não foi possível concluir o pagamento. Nenhuma alteração foi aplicada.');
         }
+        $audit = new AuditLogger();
+        $paymentAuditSaved = $audit->record('create', 'payment', (int) $paymentId, null, $data);
+        $clientAfter = $client;
+        if ($renewalDate !== '') $clientAfter['due_date'] = $renewalDate;
+        $clientAuditSaved = $renewalDate === '' || $audit->record('renewal', 'client', (int) $client['id'], $client, $clientAfter);
+        if (! $paymentAuditSaved || ! $clientAuditSaved || $db->transStatus() === false) {
+            $db->transRollback();
+            return redirect()->to('/pagamentos')->with('error', 'Não foi possível registrar a auditoria. O pagamento não foi aplicado.');
+        }
         $db->transCommit();
         $message = $renewalDate !== '' ? 'Pagamento registrado e vencimento atualizado.' : 'Pagamento registrado.';
         return redirect()->to('/pagamentos')->with('message', $message);
@@ -85,7 +95,15 @@ class Payments extends Controller
             if (! $model->validate($data)) {
                 return view('payments/edit', ['title' => 'Corrigir pagamento', 'payment' => $payment, 'clients' => (new ClientModel())->orderBy('name')->findAll(), 'errors' => $model->errors()]);
             }
-            if (! $model->update($id, $data)) return redirect()->back()->withInput()->with('error', 'Não foi possível salvar a correção.');
+            $db = db_connect();
+            $db->transBegin();
+            $updated = $model->update($id, $data);
+            $auditSaved = $updated && (new AuditLogger())->record('update', 'payment', $id, $payment, $data);
+            if (! $updated || ! $auditSaved || $db->transStatus() === false) {
+                $db->transRollback();
+                return redirect()->back()->withInput()->with('error', 'Não foi possível salvar a correção e sua auditoria.');
+            }
+            $db->transCommit();
             return redirect()->to('/pagamentos')->with('message', 'Pagamento corrigido.');
         }
 
@@ -95,8 +113,17 @@ class Payments extends Controller
     public function delete(int $id)
     {
         $model = new PaymentModel();
-        if (! $model->find($id)) return redirect()->to('/pagamentos')->with('error', 'Pagamento não encontrado.');
-        $model->delete($id);
+        $payment = $model->find($id);
+        if (! $payment) return redirect()->to('/pagamentos')->with('error', 'Pagamento não encontrado.');
+        $db = db_connect();
+        $db->transBegin();
+        $deleted = $model->delete($id);
+        $auditSaved = $deleted && (new AuditLogger())->record('delete', 'payment', $id, $payment);
+        if (! $deleted || ! $auditSaved || $db->transStatus() === false) {
+            $db->transRollback();
+            return redirect()->to('/pagamentos')->with('error', 'Não foi possível excluir o pagamento e registrar a auditoria.');
+        }
+        $db->transCommit();
         return redirect()->to('/pagamentos')->with('message', 'Pagamento excluído. O vencimento do cliente não foi alterado.');
     }
 }
