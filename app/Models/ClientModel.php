@@ -11,9 +11,13 @@ class ClientModel extends Model
     protected $useTimestamps = true;
     protected $validationRules = [
         'name' => 'required|min_length[2]|max_length[150]',
+        'phone' => 'permit_empty|max_length[40]',
         'email' => 'permit_empty|valid_email|max_length[190]',
-        'price' => 'permit_empty|decimal|greater_than_equal_to[0]',
+        'plan' => 'permit_empty|max_length[120]',
+        'price' => 'permit_empty|decimal|greater_than_equal_to[0]|less_than_equal_to[99999999.99]',
+        'due_date' => 'permit_empty|valid_date[Y-m-d]',
         'status' => 'required|in_list[Ativo,Pausado,Cancelado]',
-        'panel_id' => 'permit_empty|is_natural_no_zero',
+        'panel_id' => 'permit_empty|is_natural_no_zero|is_not_unique[panels.id]',
+        'notes' => 'permit_empty|max_length[16000]',
     ];
 }

@@ -12,8 +12,9 @@ class PanelModel extends Model
     protected $validationRules = [
         'name' => 'required|min_length[2]|max_length[150]',
         'provider' => 'required|min_length[2]|max_length[100]',
-        'url' => 'permit_empty|max_length[255]',
+        'url' => 'permit_empty|valid_url_strict|max_length[255]',
         'status' => 'required|in_list[Ativo,Inativo]',
+        'notes' => 'permit_empty|max_length[16000]',
     ];
 
     /** Create the panel table and client link on first web use; no SSH required. */

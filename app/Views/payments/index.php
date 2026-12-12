@@ -5,11 +5,11 @@
     <?= csrf_field() ?>
     <div class="form-grid">
         <div class="field"><label>Cliente *</label><select name="client_id" required><option value="">Selecione</option><?php foreach ($clients as $client): ?><option value="<?= esc($client['id']) ?>" <?= $selectedClient === (int) $client['id'] ? 'selected' : '' ?>><?= esc($client['name']) ?> · <?= esc($client['status']) ?> · R$ <?= number_format((float) $client['price'], 2, ',', '.') ?></option><?php endforeach ?></select></div>
-        <div class="field"><label>Valor recebido (R$) *</label><input type="number" name="amount" min="0.01" step="0.01" required></div>
+        <div class="field"><label>Valor recebido (R$) *</label><input type="number" name="amount" min="0.01" max="99999999.99" step="0.01" required></div>
         <div class="field"><label>Data do pagamento *</label><input type="date" name="paid_at" value="<?= date('Y-m-d') ?>" required></div>
         <div class="field"><label>Forma de pagamento</label><select name="method"><option value="">Selecione</option><?php foreach (['Pix', 'Dinheiro', 'Cartão', 'Transferência', 'Outro'] as $method): ?><option><?= esc($method) ?></option><?php endforeach ?></select></div>
         <div class="field"><label>Novo vencimento</label><input type="date" name="renewal_due_date"><small class="eyebrow">Opcional: ao preencher, o vencimento do cliente será atualizado.</small></div>
-        <div class="field full"><label>Observações</label><input name="notes"></div>
+        <div class="field full"><label>Observações</label><input name="notes" maxlength="16000"></div>
     </div>
     <div class="actions"><button>Registrar pagamento</button></div>
 </form>

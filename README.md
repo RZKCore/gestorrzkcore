@@ -26,6 +26,8 @@ Painel web leve, em português, para controle administrativo de clientes, vencim
 - Busca de servidores por nome, endereço ou provedor, com contagem por status
 - Layout responsivo para celular e computador
 - Proteção CSRF nos formulários e senhas de acesso com hash seguro
+- Validação de campos e limites alinhados às colunas do banco de dados
+- Páginas autenticadas sinalizadas para não serem armazenadas no cache do navegador
 - Alteração autenticada de senha, com confirmação da senha atual e mínimo de 12 caracteres
 - Encerramento de sessão via POST protegido por CSRF e cookie de sessão seguro para HTTPS
 

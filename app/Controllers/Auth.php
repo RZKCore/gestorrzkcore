@@ -11,7 +11,7 @@ class Auth extends Controller
     {
         if (session()->get('user_id')) return redirect()->to('/');
         if ($this->request->getMethod() === 'POST') {
-            $rules = ['email' => 'required|valid_email', 'password' => 'required'];
+            $rules = ['email' => 'required|valid_email|max_length[190]', 'password' => 'required|max_length[200]'];
             if (! $this->validate($rules)) return view('auth/login', ['validation' => $this->validator]);
             $throttler = service('throttler');
             $throttleKey = 'rzk-login-' . hash('sha256', $this->request->getIPAddress());
@@ -19,8 +19,13 @@ class Auth extends Controller
                 return view('auth/login', ['error' => 'Muitas tentativas. Aguarde alguns minutos e tente novamente.']);
             }
 
-            $user = (new UserModel())->where('email', trim((string) $this->request->getPost('email')))->first();
-            if ($user && password_verify((string) $this->request->getPost('password'), $user['password_hash'])) {
+            $userModel = new UserModel();
+            $user = $userModel->where('email', trim((string) $this->request->getPost('email')))->first();
+            $password = (string) $this->request->getPost('password');
+            if ($user && password_verify($password, $user['password_hash'])) {
+                if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
+                    $userModel->update($user['id'], ['password_hash' => password_hash($password, PASSWORD_DEFAULT)]);
+                }
                 $throttler->remove($throttleKey);
                 session()->regenerate(true);
                 session()->set(['user_id' => $user['id'], 'user_name' => $user['name']]);

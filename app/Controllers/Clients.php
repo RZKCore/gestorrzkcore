@@ -80,6 +80,7 @@ class Clients extends Controller
             $data = $this->request->getPost(['name', 'phone', 'email', 'plan', 'price', 'due_date', 'status', 'notes', 'panel_id']);
             if (($data['due_date'] ?? '') === '') $data['due_date'] = null;
             if (($data['panel_id'] ?? '') === '') $data['panel_id'] = null;
+            if (trim((string) ($data['price'] ?? '')) === '') $data['price'] = '0.00';
             $valid = $model->validate($data);
             if ($valid) {
                 $client ? $model->update($client['id'], $data) : $model->insert($data);
